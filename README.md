@@ -11,12 +11,13 @@ issues, not a second source of truth.
 
 ```
 closed                       → Done
-assigned + needs a human     → Ready for Human
-assigned + agent-runnable    → In progress
-open blocker                 → Blocked
+unassigned + open blocker    → Blocked
 needs a human                → Ready for Human
+assigned + agent-runnable    → In progress
 otherwise                    → Ready for Agent
 ```
+
+Rules apply top to bottom; the first match wins.
 
 "Needs a human" (HITL) means the ticket carries a `wayfinder:<type>` label
 other than `research` — e.g. `wayfinder:grilling` — or the `ready-for-human`
@@ -98,6 +99,13 @@ Projects, so the workflow authenticates with a personal access token:
    ```
 
 Until that secret exists, scheduled runs skip gracefully (no red errors).
+
+**"Doesn't storing the token as a repo secret mean the sync only applies to
+that one repo?"** No. The token authenticates your *account*, and the sync
+scans *every open project on that account* — the repo holding the secret is
+only where the scheduled workflow runs from, not a scope boundary. One secret
+in one repo syncs every board you own. (As with any repo secret: treat it as
+readable by anyone with admin rights on that repo.)
 
 ## Configuration
 

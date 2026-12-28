@@ -6,11 +6,10 @@ Wayfinder map issues (label `wayfinder:map`) and set the Status of the map's
 sub-issue items — and of the map item itself — to the derived state:
 
     closed                        -> done
-    assigned + needs-a-human      -> ready_for_human
+    unassigned + open blocker     -> blocked
+    needs-a-human                 -> ready_for_human
     assigned + agent-runnable     -> in_progress
-    open blocker                  -> blocked
-    needs-a-human                  -> ready_for_human
-    otherwise                      -> ready_for_agent
+    otherwise                     -> ready_for_agent
 
 "Needs a human" (HITL) = the issue carries a `wayfinder:<type>` label (other
 than `wayfinder:map`) whose type is not `research`, or the `ready-for-human`
