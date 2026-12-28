@@ -1,190 +1,231 @@
 # Wayfinder Kanban
 
-Keep your GitHub Projects board in sync with your [Wayfinder](https://github.com/mattpocock/skills)
-maps — automatically.
+Keeps your GitHub project board up to date by itself.
 
-Your map's tickets already carry their own state: closed, assigned, blocked
-by another ticket, or waiting on a human. Wayfinder Kanban reads that state
-and keeps a project board's Status columns matching it, so the board is never
-stale and nobody has to drag cards by hand. The board becomes a *view* of the
-issues, not a second source of truth.
+[Wayfinder](https://github.com/mattpocock/skills) is a way of planning work:
+the plan is a GitHub issue called a **map**, and every decision inside the
+plan becomes a **ticket** (a sub-issue) under it. This tool keeps a project
+board — the kind with columns you drag cards between — matching those
+tickets. You never drag cards by hand. The tool reads the tickets and moves
+the cards for you.
 
-```
-closed                       → Done
-unassigned + open blocker    → Blocked
-needs a human                → Ready for Human
-assigned + agent-runnable    → In progress
-otherwise                    → Ready for Agent
-```
+## Why boards go stale
 
-Rules apply top to bottom; the first match wins.
+A board only changes when a person moves a card. Tickets change on their own
+all the time: one gets closed, one gets claimed, one turns out to be waiting
+on another. The board falls behind the truth. This tool closes that gap. Each
+time it runs, it looks at every ticket and puts its card in the column that
+matches reality.
 
-"Needs a human" (HITL) means the ticket carries a `wayfinder:<type>` label
-other than `research` — e.g. `wayfinder:grilling` — or the `ready-for-human`
-triage label.
+## How a ticket picks its column
 
-**The map issue itself** follows its own rule: it sits in **Blocked** until
-every child issue is closed *and* the map's "Not yet specified" fog section
-is empty — then it moves to **Ready for Human**, because a finished map's
-next step (collapsing it into a spec) is a human decision, not an agent's.
+Every ticket gets exactly one column. The tool checks five rules in order and
+stops at the first one that matches:
 
-## The hard rule: write surface
+1. **Is the ticket closed?** → **Done**
+2. **Is it open, claimed by nobody, and waiting on another ticket?** →
+   **Blocked**
+3. **Does it need a person?** (A discussion ticket — one labeled
+   `wayfinder:grilling`, `wayfinder:prototype`, or `wayfinder:task` — or any
+   ticket labeled `ready-for-human`.) → **Ready for Human**
+4. **Has someone claimed it?** → **In progress**
+5. **Everything else** → **Ready for Agent**
 
-The sync's **only** write operation is setting an item's Status field value.
-It never edits issues, labels, comments, views, filters, column settings,
-field definitions, or anything unrelated to a map. It is idempotent: each
-pass writes only cards whose status differs, so a failed run self-heals on
-the next one.
+Two notes for reading these rules:
+
+- **Claimed** means somebody — a person or an agent — has taken the ticket.
+  GitHub shows this as an assignee on the issue.
+- **Rule 3 comes before rule 4 on purpose.** Once a ticket needs a person,
+  being claimed doesn't change that. The only thing that moves a
+  "needs a person" ticket out of its column is finishing it.
+
+### The same ticket, over time
+
+Watch one discussion ticket move through its life:
+
+- Open, nobody working on it, waiting on another ticket → **Blocked** (rule 2)
+- The ticket it was waiting on gets closed → **Ready for Human** (rule 3)
+- A person claims it → still **Ready for Human** (rule 3 again — claiming
+  doesn't change what the ticket needs)
+- It gets resolved and closed → **Done** (rule 1)
+
+Now a ticket an agent can run on its own (one labeled `wayfinder:research`):
+
+- Open, nobody working on it → **Ready for Agent** (rule 5)
+- An agent claims it → **In progress** (rule 4)
+- It gets closed → **Done** (rule 1)
+
+See the difference? Claiming a ticket changes an agent ticket's column, but
+never changes a "needs a person" ticket's column. That is what rule 3 is for.
+
+### The map itself
+
+The map — the issue that holds the whole plan — follows one extra rule. It
+stays in **Blocked** until every ticket under it is closed *and* the
+"Not yet specified" list in its description is empty. Then it moves to
+**Ready for Human**, because the next step after a clear plan is a person
+sitting down with it and writing it up as a spec (a precise build plan).
+That is a human job, not a machine job.
+
+## What the tool changes — and what it never touches
+
+One thing: a card's column.
+
+It never edits tickets, labels, comments, board views, filters, or settings.
+It never creates or deletes cards. If something looks wrong on the board,
+the fix belongs in the ticket, not the board — the board is only a mirror of
+the tickets.
+
+Running the tool twice in a row changes nothing the second time. A run that
+fails halfway fixes itself on the next run, because every run only moves
+cards that are in the wrong column.
 
 ## What you need
 
-- **Wayfinder-style maps** (Matt Pocock's methodology): a map issue labeled
-  `wayfinder:map`, its tickets as GitHub **sub-issues**, ticket-type labels
-  (`wayfinder:research`, `wayfinder:grilling`, …), and optionally a
-  "Not yet specified" section for fog. See
-  [mattpocock/skills](https://github.com/mattpocock/skills).
-- A GitHub account with a project (the setup script creates one).
-- The [GitHub CLI](https://cli.github.com/) (`gh`), authenticated.
-- For always-on mode: a personal access token (steps below).
+- **Wayfinder-shaped plans.** A map issue labeled `wayfinder:map`, its
+  tickets as GitHub **sub-issues**, and type labels like `wayfinder:research`
+  or `wayfinder:grilling`. Matt Pocock's [skills repo](https://github.com/mattpocock/skills)
+  explains this shape.
+- The [GitHub CLI](https://cli.github.com/) (`gh`), signed in.
+- For running it automatically on GitHub: a personal access token (steps
+  below).
 
 ## Install
 
 ### For a human (~5 minutes)
 
-1. **Create your repo from this template** — the green
-   **"Use this template"** button at the top of this repo, or
-   `gh repo create my-kanban --template SarahUnbound/wayfinder-kanban`.
-2. **Clone it and run setup:**
+1. **Make your repo from this template.** Use the green **"Use this
+   template"** button at the top of this repo, or run:
+   `gh repo create my-kanban --template SarahUnbound/wayfinder-kanban`
+2. **Clone it and set it up:**
    ```
    git clone https://github.com/<you>/my-kanban && cd my-kanban
    python3 setup.py --title "My Kanban"
    ```
-   Setup creates the project, configures its Status field with the default
-   vocabulary (below), and writes `wayfinder-kanban.config.json`.
-3. **Verify:**
+   This creates your board, gives it the six columns below, and writes a
+   small file called `wayfinder-kanban.config.json`.
+3. **Check it works:**
    ```
    python3 sync_project_status.py --dry-run
    ```
-4. **Pick a run mode** (both are described below): local schedule, or the
-   always-on GitHub Action.
+   "--dry-run" prints what the tool would do and changes nothing.
+4. **Choose how often it runs** (next section).
 
 ### For your AI agent
 
-Point your agent at **[AGENT-INSTALL.md](AGENT-INSTALL.md)** and say
-*"install this for me."* It contains verbatim, ordered steps — including the
-safety rule that the token step happens in the user's own terminal, never in
-chat.
+If you are an agent being asked to install this, say: "read
+AGENT-INSTALL.md and follow it."
 
-## Run modes
+## Running it automatically
 
-**Local (simplest).** Schedule the script on your machine — it uses your
-existing `gh auth`, no token needed:
+### On your computer (simplest)
+
+Add one line to your computer's scheduler (cron on Linux and macOS) so the
+tool runs every hour:
 
 ```
 17 * * * * cd /path/to/my-kanban && /usr/bin/env python3 sync_project_status.py
 ```
 
-Trade-off: it only runs while your machine is on.
+It uses your signed-in GitHub account — no token needed. The downside: it
+only runs while your computer is on.
 
-**Always-on (GitHub Action).** `.github/workflows/board-sync.yml` runs
-hourly on GitHub's infrastructure, plus a manual "Run workflow" button with
-a dry-run option. GitHub's built-in `GITHUB_TOKEN` **cannot** access
-Projects, so the workflow authenticates with a personal access token:
+### On GitHub (always on)
 
-1. Create a classic PAT with the **`project`** scope only:
+This repo includes a scheduled workflow that runs the tool every hour on
+GitHub's servers, even when your computer is off. GitHub's built-in token
+cannot touch boards, so you supply your own:
+
+1. Create a classic personal access token with the **`project`** scope only:
    <https://github.com/settings/tokens/new?scopes=project&description=wayfinder-kanban>
-2. Store it as a repo secret (in your own terminal):
+2. Save it as a repository secret, from your own terminal:
    ```
    gh secret set PROJECT_SYNC_TOKEN --repo <you>/my-kanban
    ```
 
-Until that secret exists, scheduled runs skip gracefully (no red errors). The
-name must match exactly — `PROJECT_SYNC_TOKEN`, every letter; a typo here
+Until that secret exists, scheduled runs skip quietly (no red errors). The
+name must match exactly — `PROJECT_SYNC_TOKEN`, every letter. A typo here
 produces the same silent skip, so check it first if runs do nothing.
 
-**"Doesn't storing the token as a repo secret mean the sync only applies to
-that one repo?"** No. The token authenticates your *account*, and the sync
-scans *every open project on that account* — the repo holding the secret is
-only where the scheduled workflow runs from, not a scope boundary. One secret
-in one repo syncs every board you own. (As with any repo secret: treat it as
-readable by anyone with admin rights on that repo.)
+**"Wait — the secret lives in one repo. Does the tool only sync that one
+repo?"** No. The token proves *who you are*, and the tool syncs *every open
+board on your account*. The repo holding the secret is just where the hourly
+schedule runs from. One secret in one repo keeps every board you own up to
+date. (As with any secret: anyone who can administer that repo can use it,
+so keep the repo private or trusted.)
 
-## Configuration
+You can also run it by hand any time: in the repo's **Actions** tab, open
+"Board sync" and press **Run workflow**. There is a checkbox for dry-run
+mode, which prints what would happen without doing it.
 
-`wayfinder-kanban.config.json` holds the status vocabulary. **Keys are
-internal state names; values are your board's column names; order is column
-order.** The defaults:
+## Changing the column names
 
-| Internal key | Default column | Color |
+The six column names live in one file: `wayfinder-kanban.config.json`. Open
+it, change the names on the right-hand side, save, then run
+`python3 setup.py` again so the board matches your new names. The tool never
+renames or creates columns by itself; if a name in the file does not exist on
+the board, it skips those cards and tells you.
+
+The defaults:
+
+| What it means | Column name | Color |
 |---|---|---|
-| `backlog` | Backlog | gray |
-| `blocked` | Blocked | red |
-| `ready_for_human` | Ready for Human | pink |
-| `ready_for_agent` | Ready for Agent | blue |
-| `in_progress` | In progress | yellow |
-| `done` | Done | orange |
+| Not started yet | Backlog | gray |
+| Waiting on another ticket | Blocked | red |
+| Needs a person | Ready for Human | pink |
+| An agent can take it | Ready for Agent | blue |
+| Being worked on | In progress | yellow |
+| Finished | Done | orange |
 
-To relabel (e.g. use Wayfare's original "Your move" / "Ready"), edit the
-values, then re-run `python3 setup.py` — it realigns the project's Status
-field to match. The sync never renames or creates options on its own; if a
-configured name has no matching option on a board, it skips those cards and
-says so.
+## About fog (questions you have not written down as tickets yet)
 
-## Fog: where it lives — and how to put it on the board, if you insist
+Every plan has questions that are not ready to become tickets — too vague,
+too early, or waiting on an answer. Wayfinder calls these **fog**, and they
+live in exactly one place: the "Not yet specified" list in the map's
+description.
 
-By default, fog (decisions not yet sharp enough to ticket) lives **only** in
-the map issue's "Not yet specified" section. The board never shows fog as
-cards. The signal you get instead: the map's own card flips from Blocked to
-**Ready for Human** exactly when the last ticket closes *and* the fog
-section empties — "the map is clear, collapse it into a spec" — without fog
-ever becoming an item.
+This tool deliberately keeps fog off the board. The board's job is tickets;
+fog's job is thinking. You still get a signal when the fog clears: the map's
+own card moves from Blocked to Ready for Human exactly when the last ticket
+closes *and* the fog list empties. That is the moment to sit down and turn
+the plan into a spec.
 
-Why not card the fog? One home for each thought. Fog that exists as issues
-*and* as map-body bullets drifts apart within a week, and the sync (whose
-write surface is deliberately tiny) would have to start creating and
-closing things — a much bigger promise than "keeps your columns honest."
+If you really want fog visible on the board, two patterns work, each with a
+real cost:
 
-If you still want fog visible on the board, two workable patterns — with
-honest costs:
+1. **Draft items inside the project.** They do not clutter your issue list —
+   but their text duplicates the map's description, so the two drift apart,
+   and nothing turns a draft into a real ticket automatically. You maintain
+   them by hand.
+2. **Real tickets with a `fog` label.** They can be linked and searched —
+   but they clutter your issue list and ticket numbers, every one needs
+   closing discipline, and again you maintain them by hand.
 
-1. **Draft issues** (project-local, invisible to the repo's issue list).
-   *Pros:* no issue-tracker noise; they live and die with the project.
-   *Cons:* the text still duplicates the map body (drift); nothing
-   auto-graduates a draft into a real ticket — you retype it; the sync
-   ignores them entirely, so you maintain them by hand.
-2. **Real issues with a `fog` label**, added to the project with the
-   Backlog status. *Pros:* linkable, searchable, gradatable into tickets
-   with history intact. *Cons:* issue-tracker noise and number-space
-   pollution; every fog item needs closing discipline; duplicates the map
-   body unless you make the map body point *at* the issues instead (a
-   bigger workflow change); again, manual — the sync won't create them.
+Both work. Neither is clean. The recommended stance is the default: fog lives
+in the map, and the board tells you when it is gone.
 
-Both are viable; neither is clean, and both put you outside the sync's
-guarantees. The recommended stance is the default: fog lives in the map,
-the board tells you when it's gone.
+## Which boards it syncs
 
-## How discovery works
+Every open project (board) on your account. On each one, the tool looks for
+maps. A project with several maps syncs each map's tickets independently — a
+common setup is one board per product, with a separate board *view* per part
+of it. Projects without maps are left alone, as are cards that belong to no
+map. Closed boards are skipped.
 
-The sync scans **every open project on your account**, looking for items
-labeled `wayfinder:map`. A project with one or more maps syncs each map's
-children independently — one board can host several maps (each typically
-shown in its own filtered board *view*). Projects without maps are left
-untouched, as are items unrelated to any map. Closed projects are skipped.
+## What it does not do
 
-## Limitations
-
-- Assumes Wayfinder conventions (map label, sub-issues, type labels). Maps
-  that don't follow them won't be recognized.
-- No awareness of live agent sessions (a viewer-app concept); the ladder
-  reflects issue state only.
-- One Status field per project drives the columns; multi-select fields are
-  not used.
+- It does not recognize plans that are not shaped like Wayfinder plans (map
+  label, sub-issue tickets, type labels).
+- It does not know about live agent sessions — that is an idea from viewer
+  apps. It reads tickets only.
+- It does not use more than one column-driving field per board.
 
 ## Credits
 
-- **Wayfinder methodology:** Matt Pocock — [mattpocock/skills](https://github.com/mattpocock/skills).
-  This tool is the kanban layer for that workflow.
-- **Kanban design and this tool:** Sarah Taylor.
+- **The Wayfinder way of planning:** Matt Pocock —
+  [mattpocock/skills](https://github.com/mattpocock/skills). This tool is
+  the board layer for that workflow.
+- **The board design and this tool:** Sarah Taylor.
 
 ## License
 
