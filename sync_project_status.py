@@ -337,7 +337,11 @@ def main(argv: list[str] | None = None) -> int:
         except GraphQLError as exc:
             errors.append(f"project #{number}: items: {exc}")
             continue
-        issue_items = [i for i in items if i["content"]["__typename"] == "Issue"]
+        dead = [i for i in items if not i["content"]]
+        if dead:
+            print(f"  {len(dead)} item(s) point at deleted content — skipped")
+        issue_items = [i for i in items
+                     if i["content"] and i["content"]["__typename"] == "Issue"]
         by_number = {i["content"]["number"]: i for i in issue_items}
         maps = [i for i in issue_items
                 if "wayfinder:map" in [l["name"] for l in i["content"]["labels"]["nodes"]]]

@@ -121,10 +121,10 @@ AGENT-INSTALL.md and follow it."
 ### On your computer (simplest)
 
 Add one line to your computer's scheduler (cron on Linux and macOS) so the
-tool runs every hour:
+tool runs every five minutes:
 
 ```
-17 * * * * cd /path/to/my-kanban && /usr/bin/env python3 sync_project_status.py
+*/5 * * * * cd /path/to/my-kanban && /usr/bin/env python3 sync_project_status.py
 ```
 
 It uses your signed-in GitHub account — no token needed. The downside: it
@@ -132,8 +132,8 @@ only runs while your computer is on.
 
 ### On GitHub (always on)
 
-This repo includes a scheduled workflow that runs the tool every hour on
-GitHub's servers, even when your computer is off. GitHub's built-in token
+This repo includes a scheduled workflow that runs the tool every five
+minutes on GitHub's servers, even when your computer is off. GitHub's built-in token
 cannot touch boards, so you supply your own:
 
 1. Create a classic personal access token with the **`project`** scope only:
@@ -147,10 +147,17 @@ Until that secret exists, scheduled runs skip quietly (no red errors). The
 name must match exactly — `PROJECT_SYNC_TOKEN`, every letter. A typo here
 produces the same silent skip, so check it first if runs do nothing.
 
+**What each pace costs.** GitHub bills Actions in runner-minutes. Every
+5 minutes ≈ 8,600 minutes a month; every 30 minutes ≈ 1,450; hourly ≈ 720.
+The free tier includes 2,000 minutes a month, so on a free plan with a
+private repo, every-5-minutes runs out; public repos are unmetered. Pick a
+pace that fits your plan — the schedule lives in
+`.github/workflows/board-sync.yml`.
+
 **"Wait — the secret lives in one repo. Does the tool only sync that one
 repo?"** No. The token proves *who you are*, and the tool syncs *every open
-board on your account*. The repo holding the secret is just where the hourly
-schedule runs from. One secret in one repo keeps every board you own up to
+board on your account*. The repo holding the secret is just where the
+scheduled runs happen from. One secret in one repo keeps every board you own up to
 date. (As with any secret: anyone who can administer that repo can use it,
 so keep the repo private or trusted.)
 

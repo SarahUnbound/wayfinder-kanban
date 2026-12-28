@@ -43,12 +43,20 @@ You are an AI agent installing **wayfinder-kanban** for a user. The user said
    - **Local (simplest):** the sync runs from their machine on a schedule.
      Show them this crontab line (adjust the path):
      ```
-     17 * * * * cd /path/to/<name> && /usr/bin/env python3 sync_project_status.py
+     */5 * * * * cd /path/to/<name> && /usr/bin/env python3 sync_project_status.py
      ```
      On macOS, a launchd plist works equivalently. No token needed — it uses
      their existing `gh auth`.
    - **Always-on (GitHub Action):** works even when their machine is off.
      Requires a personal access token stored as a repo secret (step 6).
+
+   Whichever mode they pick, also ask **how often the board should refresh**,
+   and show them the cost before writing it in: every 5 minutes ≈ 8,600
+   runner-minutes a month; every 30 ≈ 1,450; hourly ≈ 720. GitHub's free tier
+   includes 2,000 minutes a month; public repos are unmetered. Set the cron
+   line in `.github/workflows/board-sync.yml` (Action mode) or the crontab
+   line (local mode) to their answer. Suggest every 5 minutes only if they
+   are on a paid plan or a public repo; otherwise suggest hourly.
 
 6. **Always-on mode only — walk the user through the token.** They must do
    this part themselves:
