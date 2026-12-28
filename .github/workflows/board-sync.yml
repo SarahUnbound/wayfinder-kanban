@@ -1,0 +1,42 @@
+# Keep Wayfinder map project boards in sync with issue states.
+#
+# Auth note: GITHUB_TOKEN cannot access Projects (GitHub docs), so the runner
+# uses a PAT (classic, `project` scope) stored as the PROJECT_SYNC_TOKEN repo
+# secret. Until that secret exists, runs skip gracefully instead of failing.
+# See README.md, "Always-on mode".
+
+name: Board sync
+
+on:
+  schedule:
+    - cron: "17 * * * *" # hourly, off the hour
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log intended changes without applying them
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync board statuses
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_SYNC_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::PROJECT_SYNC_TOKEN secret is not set — skipping (see README.md, 'Always-on mode')."
+            exit 0
+          fi
+          python3 sync_project_status.py

@@ -1,0 +1,11 @@
+{
+  "_comment": "Status vocabulary for wayfinder-kanban. Keys are internal state names; values are the Status option names on your project board. Edit the values to relabel your board, then re-run setup.py to align the project's Status field. Order = board column order.",
+  "status_names": {
+    "backlog": "Backlog",
+    "blocked": "Blocked",
+    "ready_for_human": "Ready for Human",
+    "ready_for_agent": "Ready for Agent",
+    "in_progress": "In progress",
+    "done": "Done"
+  }
+}
