@@ -60,8 +60,9 @@ You are an AI agent installing **wayfinder-kanban** for a user. The user said
 
 6. **Always-on mode only — walk the user through the token.** They must do
    this part themselves:
-   1. Open <https://github.com/settings/tokens/new?scopes=project&description=wayfinder-kanban>
-      (classic token, `project` scope only, their choice of expiration).
+   1. Open <https://github.com/settings/tokens/new?scopes=repo,project&description=wayfinder-kanban>
+      (classic token, `repo` + `project` scopes, their choice of
+      expiration).
    2. Generate, copy the token.
    3. In their own terminal, from the repo directory:
       ```

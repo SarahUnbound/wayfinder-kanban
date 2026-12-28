@@ -339,7 +339,8 @@ def main(argv: list[str] | None = None) -> int:
             continue
         dead = [i for i in items if not i["content"]]
         if dead:
-            print(f"  {len(dead)} item(s) point at deleted content — skipped")
+            print(f"  {len(dead)} item(s) have unreadable content — skipped "
+                  f"(deleted issues, or a token missing the 'repo' scope)")
         issue_items = [i for i in items
                      if i["content"] and i["content"]["__typename"] == "Issue"]
         by_number = {i["content"]["number"]: i for i in issue_items}

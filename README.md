@@ -136,8 +136,11 @@ This repo includes a scheduled workflow that runs the tool every five
 minutes on GitHub's servers, even when your computer is off. GitHub's built-in token
 cannot touch boards, so you supply your own:
 
-1. Create a classic personal access token with the **`project`** scope only:
-   <https://github.com/settings/tokens/new?scopes=project&description=wayfinder-kanban>
+1. Create a classic personal access token with the **`repo`** and
+   **`project`** scopes (the board is readable with `project` alone, but
+   the issues behind the cards need `repo` — without it every card looks
+   empty and nothing syncs):
+   <https://github.com/settings/tokens/new?scopes=repo,project&description=wayfinder-kanban>
 2. Save it as a repository secret, from your own terminal:
    ```
    gh secret set PROJECT_SYNC_TOKEN --repo <you>/my-kanban

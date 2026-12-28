@@ -1,8 +1,9 @@
 # Keep Wayfinder map project boards in sync with issue states.
 #
 # Auth note: GITHUB_TOKEN cannot access Projects (GitHub docs), so the runner
-# uses a PAT (classic, `project` scope) stored as the PROJECT_SYNC_TOKEN repo
-# secret. Until that secret exists, runs skip gracefully instead of failing.
+# uses a PAT (classic, `repo` + `project` scopes) stored as the
+# PROJECT_SYNC_TOKEN repo secret. Until that secret exists, runs skip
+# gracefully instead of failing.
 # See README.md, "Always-on mode".
 
 name: Board sync
