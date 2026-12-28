@@ -98,7 +98,9 @@ Projects, so the workflow authenticates with a personal access token:
    gh secret set PROJECT_SYNC_TOKEN --repo <you>/my-kanban
    ```
 
-Until that secret exists, scheduled runs skip gracefully (no red errors).
+Until that secret exists, scheduled runs skip gracefully (no red errors). The
+name must match exactly — `PROJECT_SYNC_TOKEN`, every letter; a typo here
+produces the same silent skip, so check it first if runs do nothing.
 
 **"Doesn't storing the token as a repo secret mean the sync only applies to
 that one repo?"** No. The token authenticates your *account*, and the sync
