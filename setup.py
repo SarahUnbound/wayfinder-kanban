@@ -142,7 +142,7 @@ def align_status_field(project: dict, vocab: dict) -> None:
     data = gql("""query($id: ID!) { node(id: $id) { ... on ProjectV2 {
       fields(first: 50) { nodes {
         ... on ProjectV2SingleSelectField { id name options { id name } }
-      } } } } } }""", id=project["id"])
+      } } } } }""", id=project["id"])
     node = data["node"]
     status = next((f for f in node["fields"]["nodes"]
                    if f.get("name") == "Status"), None)
@@ -189,6 +189,13 @@ def seed_demo(repo: str, project: dict) -> None:
     check = run(["gh", "repo", "view", repo, "--json", "nameWithOwner"])
     if check.returncode != 0:
         raise SetupError(f"demo repo not found or not accessible: {repo}")
+    existing = run(["gh", "issue", "list", "--repo", repo, "--state", "all",
+                    "--search", '"Demo: wayfinder-kanban map" in:title',
+                    "--json", "number"])
+    if existing.returncode == 0 and existing.stdout.strip() not in ("", "[]"):
+        print(f"demo map already exists in {repo} — skipping seed "
+              f"(delete those issues to re-seed)")
+        return
     help_out = run(["gh", "issue", "create", "--help"]).stdout
     if "--parent" not in help_out:
         raise SetupError("gh is too old for `issue create --parent`; "
@@ -252,6 +259,8 @@ def seed_demo(repo: str, project: dict) -> None:
              }""", p=project["id"], c=node_id)
     print("all demo issues added to the project")
 
+
+def run_sync_pass() -> None:
     print("\nrunning one sync pass...")
     result = run([sys.executable,
                   os.path.join(HERE, "sync_project_status.py")])
@@ -285,6 +294,7 @@ def main() -> int:
     align_status_field(project, vocab)
     if args.demo_repo:
         seed_demo(args.demo_repo, project)
+        run_sync_pass()
 
     print("\nnext steps:")
     print("  1. verify:   python3 sync_project_status.py --dry-run")

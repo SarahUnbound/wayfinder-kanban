@@ -313,7 +313,7 @@ def main(argv: list[str] | None = None) -> int:
 
     errors: list[str] = []
     changes = 0
-    maps = 0
+    maps_seen = 0
     off_board = 0
 
     viewer = gql(VIEWER_QUERY)["viewer"]
@@ -356,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"project #{number}: map #{map_number}: {exc}")
                 continue
             children = map_issue["subIssues_all"]
-            maps += 1
+            maps_seen += 1
             print(f"project #{number} '{title}': map #{map_number} "
                   f"({len(children)} sub-issues)")
 
@@ -387,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
             if untouched:
                 print(f"  {len(untouched)} item(s) unrelated to this map — untouched")
 
-    print(f"summary: maps={maps} changes={'would-be ' if DRY_RUN else ''}"
+    print(f"summary: maps={maps_seen} changes={'would-be ' if DRY_RUN else ''}"
           f"{changes} children_off_board={off_board} errors={len(errors)}")
     for err in errors:
         print(f"ERROR: {err}", file=sys.stderr)
